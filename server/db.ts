@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, desc, and, like, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, products, InsertProduct, Product, images, InsertImage, Image, generatedImages, InsertGeneratedImage, GeneratedImage } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,115 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Product queries
+export async function createProduct(product: InsertProduct): Promise<Product> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(products).values(product);
+  const insertedId = Number(result[0].insertId);
+  
+  const inserted = await db.select().from(products).where(eq(products.id, insertedId)).limit(1);
+  return inserted[0];
+}
+
+export async function getProductById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(products).where(eq(products.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getProductsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(products).where(eq(products.userId, userId)).orderBy(desc(products.createdAt));
+}
+
+export async function getAllProducts() {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(products).orderBy(desc(products.createdAt));
+}
+
+export async function updateProduct(id: number, data: Partial<InsertProduct>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(products).set(data).where(eq(products.id, id));
+  return await getProductById(id);
+}
+
+export async function deleteProduct(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  // Delete related images first
+  await db.delete(images).where(eq(images.productId, id));
+  await db.delete(generatedImages).where(eq(generatedImages.productId, id));
+  
+  await db.delete(products).where(eq(products.id, id));
+}
+
+export async function searchProducts(query: string, userId?: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const conditions = [
+    like(products.name, `%${query}%`)
+  ];
+
+  if (userId !== undefined) {
+    conditions.push(eq(products.userId, userId));
+  }
+
+  return await db.select().from(products).where(and(...conditions)).orderBy(desc(products.createdAt));
+}
+
+// Image queries
+export async function createImage(image: InsertImage): Promise<Image> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(images).values(image);
+  const insertedId = Number(result[0].insertId);
+  
+  const inserted = await db.select().from(images).where(eq(images.id, insertedId)).limit(1);
+  return inserted[0];
+}
+
+export async function getImagesByProductId(productId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(images).where(eq(images.productId, productId)).orderBy(images.order);
+}
+
+export async function deleteImage(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(images).where(eq(images.id, id));
+}
+
+// Generated image queries
+export async function createGeneratedImage(image: InsertGeneratedImage): Promise<GeneratedImage> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(generatedImages).values(image);
+  const insertedId = Number(result[0].insertId);
+  
+  const inserted = await db.select().from(generatedImages).where(eq(generatedImages.id, insertedId)).limit(1);
+  return inserted[0];
+}
+
+export async function getGeneratedImagesByProductId(productId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(generatedImages).where(eq(generatedImages.productId, productId)).orderBy(desc(generatedImages.createdAt));
+}

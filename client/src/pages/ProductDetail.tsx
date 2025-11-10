@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Loader2, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Loader2, Image as ImageIcon, Sparkles } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 const CATEGORY_LABELS: Record<string, string> = {
   bracelet: "ブレスレット",
@@ -23,6 +25,10 @@ export default function ProductDetail() {
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
+  const [modelType, setModelType] = useState("female");
+  const [background, setBackground] = useState("simple");
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const { data: product, isLoading } = trpc.products.getById.useQuery({ id: productId });
   const { data: images } = trpc.images.listByProduct.useQuery({ productId });
@@ -38,9 +44,41 @@ export default function ProductDetail() {
     },
   });
 
+  const generateWornImage = trpc.generatedImages.generate.useMutation();
+  const utils = trpc.useUtils();
+
   const handleDelete = async () => {
     await deleteProduct.mutateAsync({ id: productId });
     setDeleteDialogOpen(false);
+  };
+
+  const handleGenerateWornImage = async () => {
+    if (!product) return;
+
+    const mainImage = images?.find(img => img.imageType === "main");
+    if (!mainImage) {
+      toast.error("メイン画像が見つかりません");
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      await generateWornImage.mutateAsync({
+        productId: product.id,
+        productImageUrl: mainImage.imageUrl,
+        category: product.category,
+        modelType,
+        background,
+      });
+
+      toast.success("着画を生成しました");
+      utils.generatedImages.listByProduct.invalidate({ productId });
+      setGenerateDialogOpen(false);
+    } catch (error) {
+      toast.error("着画の生成に失敗しました");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   if (isLoading) {
@@ -223,7 +261,8 @@ export default function ProductDetail() {
               </CardContent>
             </Card>
 
-            <Button className="w-full" onClick={() => navigate(`/products/${productId}/generate-worn`)}>
+            <Button className="w-full" onClick={() => setGenerateDialogOpen(true)}>
+              <Sparkles className="w-4 h-4 mr-2" />
               着画を生成
             </Button>
           </div>
@@ -255,6 +294,68 @@ export default function ProductDetail() {
                 </>
               ) : (
                 "削除する"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 着画生成ダイアログ */}
+      <Dialog open={generateDialogOpen} onOpenChange={setGenerateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>着画を生成</DialogTitle>
+            <DialogDescription>
+              モデルと背景を選択してください
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="modelType">モデルタイプ</Label>
+              <Select value={modelType} onValueChange={setModelType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="female">女性モデル</SelectItem>
+                  <SelectItem value="male">男性モデル</SelectItem>
+                  <SelectItem value="hand">手元のみ</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="background">背景</Label>
+              <Select value={background} onValueChange={setBackground}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="simple">シンプル</SelectItem>
+                  <SelectItem value="cafe">カフェ</SelectItem>
+                  <SelectItem value="nature">自然</SelectItem>
+                  <SelectItem value="studio">スタジオ</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setGenerateDialogOpen(false)}>
+              キャンセル
+            </Button>
+            <Button
+              onClick={handleGenerateWornImage}
+              disabled={isGenerating}
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  生成中...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  生成
+                </>
               )}
             </Button>
           </DialogFooter>

@@ -155,6 +155,59 @@ ${input.mainStone ? `メインの石: ${input.mainStone}` : ''}
         const response = await invokeLLM({ messages });
         return { description: response.choices[0].message.content };
       }),
+
+    // AIタイトル生成
+    generateTitle: protectedProcedure
+      .input(z.object({
+        category: categoryEnum,
+        mainStone: z.string().optional(),
+        imageUrl: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const categoryNames: Record<string, string> = {
+          bracelet: "ブレスレット",
+          necklace: "ネックレス",
+          earring: "イヤリング",
+          piercing: "ピアス",
+          ring: "リング",
+          other: "アクセサリー"
+        };
+
+        const prompt = `この天然石アクセサリーの魅力的な商品名を生成してください。
+
+商品種類: ${categoryNames[input.category]}
+${input.mainStone ? `メインの石: ${input.mainStone}` : ''}
+
+条件:
+- 20文字以内
+- 石の名前と種類を含む
+- 読みやすく覚えやすい
+- 商品名のみを返してください（説明や補足情報は不要）`;
+
+        const messages: Array<{
+          role: "system" | "user" | "assistant";
+          content: string | Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }>;
+        }> = [
+          { role: "system", content: "あなたは天然石アクセサリーのネーミング専門家です。魅力的で記憶に残る商品名を作成してください。" },
+        ];
+
+        if (input.imageUrl) {
+          messages.push({
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              { type: "image_url", image_url: { url: input.imageUrl } }
+            ]
+          });
+        } else {
+          messages.push({ role: "user", content: prompt });
+        }
+
+        const response = await invokeLLM({ messages });
+        const content = response.choices[0].message.content;
+        const title = typeof content === 'string' ? content.trim() : "";
+        return { title };
+      }),
   }),
 
   images: router({

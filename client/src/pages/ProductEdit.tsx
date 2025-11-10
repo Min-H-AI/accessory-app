@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Upload, X, Loader2, Sparkles, ArrowLeft } from "lucide-react";
+import { Loader2, Sparkles, ArrowLeft } from "lucide-react";
+import ImageUploadWithDnd from "@/components/ImageUploadWithDnd";
 
 const CATEGORIES = [
   { value: "bracelet", label: "ブレスレット" },
@@ -51,6 +52,7 @@ export default function ProductEdit() {
   const uploadImage = trpc.images.upload.useMutation();
   const deleteImage = trpc.images.delete.useMutation();
   const generateDescription = trpc.products.generateDescription.useMutation();
+  const generateTitle = trpc.products.generateTitle.useMutation();
   const utils = trpc.useUtils();
 
   // 既存データの読み込み
@@ -140,6 +142,33 @@ export default function ProductEdit() {
       }
       return newImages.map((img, i) => ({ ...img, order: i }));
     });
+  };
+
+  // AIタイトル生成
+  const handleGenerateTitle = async () => {
+    if (!formData.category) {
+      toast.error("作品の種類を選択してください");
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const mainImage = images.find(img => img.type === "main");
+      const result = await generateTitle.mutateAsync({
+        category: formData.category,
+        mainStone: formData.mainStone || undefined,
+        imageUrl: mainImage?.preview,
+      });
+
+      if (typeof result.title === 'string') {
+        setFormData(prev => ({ ...prev, name: result.title as string }));
+      }
+      toast.success("タイトルを生成しました");
+    } catch (error) {
+      toast.error("タイトルの生成に失敗しました");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   // AI説明文生成
@@ -257,49 +286,13 @@ export default function ProductEdit() {
               <CardDescription>メイン画像1枚 + サブ画像最大4枚まで登録できます</CardDescription>
             </CardHeader>
             <CardContent>
-              <div>
-                <div className="grid grid-cols-5 gap-4 mb-4">
-                  {images.map((image, index) => (
-                    <div key={index} className="relative group">
-                      <img
-                        src={image.preview}
-                        alt={`Preview ${index + 1}`}
-                        className="w-full h-32 object-cover rounded-lg"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeImage(index)}
-                        className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                      {image.type === "main" && (
-                        <div className="absolute bottom-1 left-1 bg-primary text-primary-foreground text-xs px-2 py-1 rounded">
-                          メイン
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                  {images.length < 5 && (
-                    <div
-                      onClick={() => document.getElementById("image-upload-more")?.click()}
-                      onDrop={handleDrop}
-                      onDragOver={handleDragOver}
-                      className="w-full h-32 border-2 border-dashed border-border rounded-lg flex items-center justify-center cursor-pointer hover:border-primary transition-colors"
-                    >
-                      <Upload className="w-8 h-8 text-muted-foreground" />
-                      <input
-                        id="image-upload-more"
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        className="hidden"
-                        onChange={(e) => handleImageUpload(e.target.files)}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
+              <ImageUploadWithDnd
+                images={images}
+                onImagesChange={setImages}
+                onImageUpload={handleImageUpload}
+                onImageRemove={removeImage}
+                maxImages={5}
+              />
             </CardContent>
           </Card>
 
@@ -337,7 +330,28 @@ export default function ProductEdit() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="name">作品名 *</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="name">作品名 *</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleGenerateTitle}
+                    disabled={isGenerating || !formData.category}
+                  >
+                    {isGenerating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        生成中...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        AIでタイトルを生成
+                      </>
+                    )}
+                  </Button>
+                </div>
                 <Input
                   id="name"
                   placeholder="例: アメジストブレスレット"

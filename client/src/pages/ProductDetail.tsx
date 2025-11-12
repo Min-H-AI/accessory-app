@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Loader2, Image as ImageIcon, Sparkles } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Loader2, Image as ImageIcon, Sparkles, Download } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
@@ -50,6 +50,24 @@ export default function ProductDetail() {
   const handleDelete = async () => {
     await deleteProduct.mutateAsync({ id: productId });
     setDeleteDialogOpen(false);
+  };
+
+  const handleDownloadImage = async (imageUrl: string, filename: string) => {
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success("画像をダウンロードしました");
+    } catch (error) {
+      toast.error("ダウンロードに失敗しました");
+    }
   };
 
   const handleGenerateWornImage = async () => {
@@ -146,17 +164,28 @@ export default function ProductDetail() {
                 </div>
                 {images && images.length > 1 && (
                   <div className="grid grid-cols-4 gap-2">
-                    {images.map((image) => (
+                    {images?.map((image, index) => (
                       <div
                         key={image.id}
-                        className="aspect-square bg-muted rounded cursor-pointer hover:opacity-80 transition-opacity"
-                        onClick={() => setSelectedImage(image.imageUrl)}
+                        className="aspect-square bg-muted rounded relative group"
                       >
                         <img
                           src={image.imageUrl}
                           alt=""
-                          className="w-full h-full object-cover rounded"
+                          className="w-full h-full object-cover rounded cursor-pointer"
+                          onClick={() => setSelectedImage(image.imageUrl)}
                         />
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDownloadImage(image.imageUrl, `${product.name}_${index + 1}.jpg`);
+                          }}
+                        >
+                          <Download className="w-4 h-4" />
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -172,17 +201,28 @@ export default function ProductDetail() {
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-3 gap-2">
-                    {generatedImages.map((image) => (
+                    {generatedImages.map((image, index) => (
                       <div
                         key={image.id}
-                        className="aspect-square bg-muted rounded cursor-pointer hover:opacity-80 transition-opacity"
-                        onClick={() => setSelectedImage(image.imageUrl)}
+                        className="aspect-square bg-muted rounded relative group"
                       >
                         <img
                           src={image.imageUrl}
                           alt="着画"
-                          className="w-full h-full object-cover rounded"
+                          className="w-full h-full object-cover rounded cursor-pointer"
+                          onClick={() => setSelectedImage(image.imageUrl)}
                         />
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDownloadImage(image.imageUrl, `${product.name}_着画_${index + 1}.jpg`);
+                          }}
+                        >
+                          <Download className="w-4 h-4" />
+                        </Button>
                       </div>
                     ))}
                   </div>

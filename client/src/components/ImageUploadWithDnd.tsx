@@ -16,7 +16,14 @@ import {
   rectSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Upload, X } from "lucide-react";
+import { Upload, X, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
+import { useState } from "react";
 
 interface ImagePreview {
   id?: number;
@@ -33,6 +40,8 @@ interface ImageUploadWithDndProps {
   onImageUpload: (files: FileList | null) => void;
   onImageRemove: (index: number) => void;
   maxImages?: number;
+  productId?: number;
+  category?: string;
 }
 
 function SortableImage({
@@ -97,13 +106,56 @@ export default function ImageUploadWithDnd({
   onImageUpload,
   onImageRemove,
   maxImages = 5,
+  productId,
+  category,
 }: ImageUploadWithDndProps) {
+  const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
+  const [modelType, setModelType] = useState("female");
+  const [background, setBackground] = useState("simple");
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const generateWornImage = trpc.generatedImages.generate.useMutation();
+  const utils = trpc.useUtils();
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
+
+  const handleGenerateWornImage = async () => {
+    if (!productId || !category) {
+      toast.error("商品情報が不足しています");
+      return;
+    }
+
+    const mainImage = images.find(img => img.type === "main");
+    if (!mainImage) {
+      toast.error("メイン画像が見つかりません");
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      await generateWornImage.mutateAsync({
+        productId,
+        productImageUrl: mainImage.preview,
+        category: category as "bracelet" | "necklace" | "earring" | "piercing" | "ring" | "other",
+        modelType,
+        background,
+      });
+
+      toast.success("着画を生成しました");
+      if (productId) {
+        utils.generatedImages.listByProduct.invalidate({ productId });
+      }
+      setGenerateDialogOpen(false);
+    } catch (error) {
+      toast.error("着画の生成に失敗しました");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -206,6 +258,81 @@ export default function ImageUploadWithDnd({
       <p className="text-sm text-muted-foreground">
         ドラッグして並び替えができます。最初の画像がメイン画像になります。
       </p>
+
+      {/* 着画生成ボタン */}
+      {productId && category && images.length > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full mt-4"
+          onClick={() => setGenerateDialogOpen(true)}
+        >
+          <Sparkles className="w-4 h-4 mr-2" />
+          この画像から着画を生成
+        </Button>
+      )}
+
+      {/* 着画生成ダイアログ */}
+      <Dialog open={generateDialogOpen} onOpenChange={setGenerateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>着画を生成</DialogTitle>
+            <DialogDescription>
+              モデルと背景を選択してください
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="modelType">モデルタイプ</Label>
+              <Select value={modelType} onValueChange={setModelType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="female">女性モデル</SelectItem>
+                  <SelectItem value="male">男性モデル</SelectItem>
+                  <SelectItem value="hand">手元のみ</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="background">背景</Label>
+              <Select value={background} onValueChange={setBackground}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="simple">シンプル</SelectItem>
+                  <SelectItem value="cafe">カフェ</SelectItem>
+                  <SelectItem value="nature">自然</SelectItem>
+                  <SelectItem value="studio">スタジオ</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setGenerateDialogOpen(false)}>
+              キャンセル
+            </Button>
+            <Button
+              onClick={handleGenerateWornImage}
+              disabled={isGenerating}
+            >
+              {isGenerating ? (
+                <>
+                  <span className="inline-block animate-spin mr-2">⏳</span>
+                  生成中...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  生成
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

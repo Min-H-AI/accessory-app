@@ -99,8 +99,8 @@ export default function ProductRegister() {
     });
   };
 
-  // AIタイトル生成
-  const handleGenerateTitle = async () => {
+  // AIタイトルと説明文を一括生成
+  const handleGenerateAll = async () => {
     if (!formData.category) {
       toast.error("作品の種類を選択してください");
       return;
@@ -109,45 +109,27 @@ export default function ProductRegister() {
     setIsGenerating(true);
     try {
       const mainImage = images.find(img => img.type === "main");
-      const result = await generateTitle.mutateAsync({
+      const params = {
         category: formData.category,
         mainStone: formData.mainStone || undefined,
         imageUrl: mainImage?.preview,
-      });
+      };
 
-      if (typeof result.title === 'string') {
-        setFormData(prev => ({ ...prev, name: result.title as string }));
-      }
-      toast.success("タイトルを生成しました");
+      // タイトルと説明文を並列生成
+      const [titleResult, descResult] = await Promise.all([
+        generateTitle.mutateAsync(params),
+        generateDescription.mutateAsync(params),
+      ]);
+
+      setFormData(prev => ({
+        ...prev,
+        name: typeof titleResult.title === 'string' ? titleResult.title : prev.name,
+        description: typeof descResult.description === 'string' ? descResult.description : prev.description,
+      }));
+
+      toast.success("タイトルと説明文を生成しました");
     } catch (error) {
-      toast.error("タイトルの生成に失敗しました");
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  // AI説明文生成
-  const handleGenerateDescription = async () => {
-    if (!formData.category) {
-      toast.error("作品の種類を選択してください");
-      return;
-    }
-
-    setIsGenerating(true);
-    try {
-      const mainImage = images.find(img => img.type === "main");
-      const result = await generateDescription.mutateAsync({
-        category: formData.category,
-        mainStone: formData.mainStone || undefined,
-        imageUrl: mainImage?.preview,
-      });
-
-      if (typeof result.description === 'string') {
-        setFormData(prev => ({ ...prev, description: result.description as string }));
-      }
-      toast.success("説明文を生成しました");
-    } catch (error) {
-      toast.error("説明文の生成に失敗しました");
+      toast.error("生成に失敗しました");
     } finally {
       setIsGenerating(false);
     }
@@ -260,28 +242,7 @@ export default function ProductRegister() {
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="name">作品名 *</Label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleGenerateTitle}
-                    disabled={isGenerating || !formData.category}
-                  >
-                    {isGenerating ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        生成中...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        AIでタイトルを生成
-                      </>
-                    )}
-                  </Button>
-                </div>
+                <Label htmlFor="name">作品名 *</Label>
                 <Input
                   id="name"
                   placeholder="例: アメジストブレスレット"
@@ -293,28 +254,7 @@ export default function ProductRegister() {
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="description">説明・石の意味 *</Label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleGenerateDescription}
-                    disabled={isGenerating || !formData.category}
-                  >
-                    {isGenerating ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        生成中...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        AIで説明文を生成
-                      </>
-                    )}
-                  </Button>
-                </div>
+                <Label htmlFor="description">説明・石の意味 *</Label>
                 <Textarea
                   id="description"
                   placeholder="石の特性や効果、デザインの魅力を記入してください"
@@ -328,6 +268,27 @@ export default function ProductRegister() {
                   {formData.description.length} / 500
                 </p>
               </div>
+
+              {/* AI一括生成ボタン */}
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full"
+                onClick={handleGenerateAll}
+                disabled={isGenerating || !formData.category}
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    AI生成中...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    AIでタイトルと説明文を生成
+                  </>
+                )}
+              </Button>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">

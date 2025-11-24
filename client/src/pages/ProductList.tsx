@@ -131,8 +131,8 @@ export default function ProductList() {
               const profitRate = ((profit / product.price) * 100).toFixed(1);
 
               return (
-                <Link key={product.id} href={`/products/${product.id}`}>
-                  <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer h-full">
+                <Card key={product.id} className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer h-full">
+                  <Link href={`/products/${product.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
                     <ProductImage productId={product.id} productName={product.name} />
                     <CardContent className="p-4">
                       <h3 className="font-semibold text-lg mb-2 line-clamp-1">{product.name}</h3>
@@ -143,16 +143,16 @@ export default function ProductList() {
                         <p className="text-secondary font-semibold">(利益率: {profitRate}%)</p>
                       </div>
                     </CardContent>
-                    <CardFooter className="p-4 pt-0 flex gap-2">
-                      <Button variant="outline" size="sm" className="flex-1" asChild>
-                        <Link href={`/products/${product.id}`}>詳細</Link>
-                      </Button>
-                      <Button variant="outline" size="sm" className="flex-1" asChild>
-                        <Link href={`/products/${product.id}/edit`}>編集</Link>
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                </Link>
+                  </Link>
+                  <CardFooter className="p-4 pt-0 flex gap-2">
+                    <Button variant="outline" size="sm" className="flex-1" asChild>
+                      <Link href={`/products/${product.id}`}>詳細</Link>
+                    </Button>
+                    <Button variant="outline" size="sm" className="flex-1" asChild>
+                      <Link href={`/products/${product.id}/edit`}>編集</Link>
+                    </Button>
+                  </CardFooter>
+                </Card>
               );
             })}
           </div>

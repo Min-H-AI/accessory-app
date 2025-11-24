@@ -15,6 +15,20 @@
       "when": 1762651722223,
       "tag": "0001_far_lord_tyger",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1763183281542,
+      "tag": "0002_lively_silver_centurion",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1763678767913,
+      "tag": "0003_glossy_rogue",
+      "breakpoints": true
     }
   ]
 }

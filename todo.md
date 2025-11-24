@@ -65,3 +65,4 @@
 - [x] ProductListページのネストされた<a>タグエラーを修正 (Link要素を使用)
 - [x] 着画削除ボタンを実装
 - [x] ProductDetailページにトップへ戻るボタンを実装
+- [x] ProductDetailページにホームページへ戻るボタンを実装

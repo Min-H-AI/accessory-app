@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Trash2, Loader2, Image as ImageIcon, Sparkles, Download, ArrowUp } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Loader2, Image as ImageIcon, Sparkles, Download, ArrowUp, Home } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
@@ -145,6 +145,10 @@ export default function ProductDetail() {
         {/* ヘッダー */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => navigate("/")}>
+              <Home className="w-4 h-4 mr-2" />
+              ホーム
+            </Button>
             <Button variant="ghost" onClick={() => navigate("/products")}>
               <ArrowLeft className="w-4 h-4 mr-2" />
               一覧に戻る

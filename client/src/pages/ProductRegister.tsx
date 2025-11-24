@@ -345,7 +345,7 @@ export default function ProductRegister() {
               type="button"
               variant="outline"
               className="flex-1"
-              onClick={() => navigate("/products")}
+              onClick={() => navigate("/")}
             >
               キャンセル
             </Button>

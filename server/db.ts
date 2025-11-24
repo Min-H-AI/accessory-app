@@ -201,3 +201,10 @@ export async function getGeneratedImagesByProductId(productId: number) {
 
   return await db.select().from(generatedImages).where(eq(generatedImages.productId, productId)).orderBy(desc(generatedImages.createdAt));
 }
+
+export async function deleteGeneratedImage(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(generatedImages).where(eq(generatedImages.id, id));
+}

@@ -15,7 +15,8 @@ import {
   getImagesByProductId,
   deleteImage,
   createGeneratedImage,
-  getGeneratedImagesByProductId
+  getGeneratedImagesByProductId,
+  deleteGeneratedImage
 } from "./db";
 import { storagePut } from "./storage";
 import { invokeLLM } from "./_core/llm";
@@ -312,6 +313,14 @@ Focus on the accessory details. High quality, elegant composition.`;
           background: input.background ?? null,
           prompt: prompt ?? null,
         });
+      }),
+
+    // 着画削除
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await deleteGeneratedImage(input.id);
+        return { success: true };
       }),
   }),
 });

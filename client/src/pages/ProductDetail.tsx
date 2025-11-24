@@ -45,7 +45,18 @@ export default function ProductDetail() {
   });
 
   const generateWornImage = trpc.generatedImages.generate.useMutation();
+  const deleteGeneratedImage = trpc.generatedImages.delete.useMutation();
   const utils = trpc.useUtils();
+
+  const handleDeleteGeneratedImage = async (imageId: number) => {
+    try {
+      await deleteGeneratedImage.mutateAsync({ id: imageId });
+      await utils.generatedImages.listByProduct.invalidate({ productId });
+      toast.success("着画を削除しました");
+    } catch (error) {
+      toast.error("着画の削除に失敗しました");
+    }
+  };
 
   const handleDelete = async () => {
     await deleteProduct.mutateAsync({ id: productId });
@@ -212,17 +223,28 @@ export default function ProductDetail() {
                           className="w-full h-full object-cover rounded cursor-pointer"
                           onClick={() => setSelectedImage(image.imageUrl)}
                         />
-                        <Button
-                          size="icon"
-                          variant="secondary"
-                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDownloadImage(image.imageUrl, `${product.name}_着画_${index + 1}.jpg`);
-                          }}
-                        >
-                          <Download className="w-4 h-4" />
-                        </Button>
+                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                          <Button
+                            size="icon"
+                            variant="secondary"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDownloadImage(image.imageUrl, `${product.name}_着画_${index + 1}.jpg`);
+                            }}
+                          >
+                            <Download className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="destructive"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteGeneratedImage(image.id);
+                            }}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>

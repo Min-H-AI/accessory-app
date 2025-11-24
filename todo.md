@@ -66,3 +66,4 @@
 - [x] 着画削除ボタンを実装
 - [x] ProductDetailページにトップへ戻るボタンを実装
 - [x] ProductDetailページにホームページへ戻るボタンを実装
+- [x] ProductDetailページに"Homeに移動"という明示的なボタンを追加

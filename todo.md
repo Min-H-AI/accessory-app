@@ -67,3 +67,4 @@
 - [x] ProductDetailページにトップへ戻るボタンを実装
 - [x] ProductDetailページにホームページへ戻るボタンを実装
 - [x] ProductDetailページに"Homeに移動"という明示的なボタンを追加
+- [x] ProductListページに"Homeに移動"という明示的なボタンを追加

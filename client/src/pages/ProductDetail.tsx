@@ -448,11 +448,11 @@ export default function ProductDetail() {
       </Dialog>
 
       {/* Homeに移動ボタン */}
-      <div className="fixed bottom-8 right-8">
+      <div className="fixed bottom-8 right-8 z-50">
         <Button
           size="lg"
           onClick={() => navigate("/")}
-          className="rounded-full shadow-lg"
+          className="rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary/90"
         >
           <Home className="w-5 h-5 mr-2" />
           Homeに移動

@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Search, Image as ImageIcon } from "lucide-react";
+import { Loader2, Plus, Search, Image as ImageIcon, Home } from "lucide-react";
 
 function ProductImage({ productId, productName }: { productId: number; productName: string }) {
   const { data: images } = trpc.images.listByProduct.useQuery({ productId });
@@ -39,6 +39,7 @@ const CATEGORIES = [
 ] as const;
 
 export default function ProductList() {
+  const [, navigate] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"date" | "price" | "profit">("date");
@@ -167,6 +168,18 @@ export default function ProductList() {
             </Link>
           </div>
         )}
+      </div>
+
+      {/* Homeに移動ボタン */}
+      <div className="fixed bottom-8 right-8 z-50">
+        <Button
+          size="lg"
+          onClick={() => navigate("/")}
+          className="rounded-full shadow-lg bg-primary text-primary-foreground hover:bg-primary/90"
+        >
+          <Home className="w-5 h-5 mr-2" />
+          Homeに移動
+        </Button>
       </div>
     </div>
   );
